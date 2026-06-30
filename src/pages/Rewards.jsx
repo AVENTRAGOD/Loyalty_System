@@ -15,15 +15,24 @@ const Rewards = () => {
     image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=400&q=80'
   });
 
-  const handleSubmit = (e) => {
+  const [imageFile, setImageFile] = useState(null);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    addReward({
+    const loadingToast = toast.loading('Creating reward...');
+    const result = await addReward({
       ...formData,
       points: Number(formData.points)
-    });
-    toast.success('Reward created successfully');
-    setIsModalOpen(false);
-    setFormData({ title: '', description: '', points: '', category: 'Beverages', image: formData.image });
+    }, imageFile);
+    
+    if (result) {
+      toast.success('Reward created successfully', { id: loadingToast });
+      setIsModalOpen(false);
+      setFormData({ title: '', description: '', points: '', category: 'Beverages', image: formData.image });
+      setImageFile(null);
+    } else {
+      toast.error('Failed to create reward', { id: loadingToast });
+    }
   };
 
   // Calculate dynamic stats
@@ -143,14 +152,21 @@ const Rewards = () => {
                 />
               </div>
               <div className="input-group">
-                <label className="input-label">Image URL</label>
+                <label className="input-label">Reward Image</label>
                 <input 
-                  type="url" 
+                  type="file" 
+                  accept="image/*"
                   className="input-field" 
-                  value={formData.image}
-                  onChange={e => setFormData({...formData, image: e.target.value})}
-                  placeholder="https://example.com/image.jpg"
+                  onChange={e => {
+                    if (e.target.files && e.target.files[0]) {
+                      setImageFile(e.target.files[0]);
+                    }
+                  }}
+                  style={{ padding: '8px' }}
                 />
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-light)', marginTop: '4px' }}>
+                  Leave empty to use a default placeholder
+                </p>
               </div>
               <div className="flex gap-4">
                 <div className="input-group" style={{flex: 1}}>

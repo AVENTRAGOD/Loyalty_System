@@ -1,15 +1,42 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Award, Eye, EyeOff } from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '../supabaseClient';
 import './Login.css';
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    navigate('/dashboard');
+    setLoading(true);
+    
+    try {
+      const { data, error } = await supabase
+        .from('admins')
+        .select('*')
+        .eq('email', email)
+        .eq('password', password);
+        
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        toast.success('Logged in successfully!');
+        navigate('/dashboard');
+      } else {
+        toast.error('Invalid email or password');
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      toast.error('An error occurred while connecting to the database');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -34,7 +61,8 @@ const Login = () => {
                 type="email" 
                 className="input-field" 
                 placeholder="you@company.com" 
-                defaultValue="admin@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required 
               />
             </div>
@@ -46,7 +74,8 @@ const Login = () => {
                   type={showPassword ? "text" : "password"} 
                   className="input-field" 
                   placeholder="••••••••" 
-                  defaultValue="password123"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required 
                 />
                 <button 
@@ -68,11 +97,9 @@ const Login = () => {
               <a href="#" className="forgot-password">Forgot password?</a>
             </div>
 
-            <button type="submit" className="btn btn-primary login-btn">
-              Sign in
+            <button type="submit" className="btn btn-primary login-btn" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
-            
-            <p className="demo-hint">Demo credentials: any email/password</p>
           </form>
         </div>
       </div>
@@ -98,7 +125,7 @@ const Login = () => {
               <span>Retention Rate</span>
             </div>
             <div className="stat">
-              <h4>$428K</h4>
+              <h4>Rs. 428K</h4>
               <span>Monthly Revenue</span>
             </div>
             <div className="stat">
